@@ -6,6 +6,11 @@ All notable changes to Stars Deluxe, one section per release
 
 ## [Unreleased]
 
+### Fixed
+- Windows: in full screen the HD interface could disappear (the game's own screens showed) until
+  the window lost focus, on some GPUs and monitor setups. The full-screen window now keeps a
+  one-pixel border so Windows keeps drawing the overlay over it.
+
 ## [0.1.0-beta.3]
 
 A tester build: the UI overhaul (a modern Alola look for the menus, the X menu and battles), both
