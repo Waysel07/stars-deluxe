@@ -6,6 +6,15 @@ All notable changes to Stars Deluxe, one section per release
 
 ## [Unreleased]
 
+### Fixed
+- Windows: window capture (Discord streams, OBS "Window Capture") now includes the HD interface.
+  It was its own transparent window over the game, so captures showed the game's original screens;
+  it is now drawn in a transparent child window inside the game window. This needed a valid
+  Windows manifest: Azahar's was embedded where Windows never reads it, so the app ran in Windows 7
+  compatibility. (HXW / Waysel07)
+- Windows: "Use virtual SD card" is always on. With it off, the game installed on the virtual SD
+  card was not found (tester, beta.5); the option is greyed in Configure > Storage.
+
 ## [0.1.0-beta.6]
 
 A crystal shiny Onix. Installs over 0.1.0-beta.5 and earlier; your saves stay.
