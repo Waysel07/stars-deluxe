@@ -6,6 +6,13 @@ All notable changes to Stars Deluxe, one section per release
 
 ## [Unreleased]
 
+### Fixed
+- Rotom's questions: the answers look like buttons but could only be picked with the D-pad and A,
+  so a click (PC, Mac) or tap (phones) on them did nothing (PuggyPup, Windows: "cant click on rotom
+  dialogue options"). A click or tap on an answer now picks it, and one on a Roto Loto box goes
+  on, as A does. The game doesn't see the click, so it can't land on Rotom's face underneath.
+  (HXW / Waysel07)
+
 ## [0.1.0-beta.9]
 
 Fixes from testers: Z-Moves and Mega Evolution in HD battles in every game language, full speed

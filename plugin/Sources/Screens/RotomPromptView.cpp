@@ -232,6 +232,34 @@ namespace OneScreen
         }
     }
 
+    static bool Inside(const UI::Rect &r, int x, int y)
+    {
+        return !r.Empty() && x >= r.x && x < r.Right() && y >= r.y && y < r.Bottom();
+    }
+
+    RotomKey RotomTap(const RotomView &view, int x, int y, int &answer)
+    {
+        answer = -1;
+        switch (view.mode)
+        {
+        case RotomMode::Choice:
+            if (view.busy)
+                return RotomKey::None;
+            for (int i = 0; i < 2; i++)
+                if (view.answer[i][0] != 0 && Inside(RotomAnswerRect(view, i), x, y))
+                {
+                    answer = i;
+                    return RotomKey::Answer;
+                }
+            return RotomKey::None;
+        case RotomMode::Loto:
+            return RotomKeys(view, RotomKeyA, 0) == RotomKey::Next && Inside(RotomArea(view), x, y) ? RotomKey::Next
+                                                                                                  : RotomKey::None;
+        default:
+            return RotomKey::None;
+        }
+    }
+
     static std::string Joined(const RotomView &view)
     {
         std::string out;

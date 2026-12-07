@@ -185,6 +185,55 @@ static RotomView Choice(void)
     return v;
 }
 
+// Clicks and taps (RotomTap): an answer pill picks that answer, in both layouts; Roto Loto goes
+// on anywhere on its box; nothing elsewhere or while the keys would do nothing.
+static void TestTap(void)
+{
+    for (int compact = 0; compact < 2; compact++)
+    {
+        RotomSetCompact(compact != 0);
+        RotomView v = Choice();
+        for (int i = 0; i < 2; i++)
+        {
+            const UI::Rect r = RotomAnswerRect(v, i);
+            int answer = -9;
+            CHECK(RotomTap(v, r.x + r.w / 2, r.y + r.h / 2, answer) == RotomKey::Answer && answer == i);
+            CHECK(RotomTap(v, r.x, r.y, answer) == RotomKey::Answer && answer == i);              // top-left corner
+            CHECK(RotomTap(v, r.Right() - 1, r.Bottom() - 1, answer) == RotomKey::Answer && answer == i);
+        }
+        const UI::Rect a0 = RotomAnswerRect(v, 0), a1 = RotomAnswerRect(v, 1);
+        CHECK(a0.Bottom() <= a1.y || a1.Bottom() <= a0.y || a0.Right() <= a1.x || a1.Right() <= a0.x);   // no overlap
+        int answer = -9;
+        CHECK(RotomTap(v, a0.x - 1, a0.y + a0.h / 2, answer) == RotomKey::None && answer == -1);  // just left of the pill
+        CHECK(RotomTap(v, 2, 2, answer) == RotomKey::None);                                       // the field
+        const UI::Rect text = RotomTextBox(v);
+        CHECK(RotomTap(v, text.x + 4, text.Bottom() - 4, answer) == RotomKey::None);              // the question text
+        v.busy = true;
+        CHECK(RotomTap(v, a0.x + a0.w / 2, a0.y + a0.h / 2, answer) == RotomKey::None);           // answer being tapped
+        v.busy = false;
+        v.answer[1][0] = 0;                                                                       // no second answer
+        CHECK(RotomTap(v, a1.x + a1.w / 2, a1.y + a1.h / 2, answer) == RotomKey::None);
+    }
+    RotomSetCompact(false);
+
+    RotomView loto;
+    loto.mode = RotomMode::Loto;
+    loto.loto = RotoLotoStep::Spinning;
+    RotomSetText(loto, "The reel is spinning!");
+    const UI::Rect area = RotomArea(loto);
+    int answer = -9;
+    CHECK(RotomTap(loto, area.x + area.w / 2, area.y + area.h / 2, answer) == RotomKey::Next && answer == -1);
+    CHECK(RotomTap(loto, area.x - 1, area.y, answer) == RotomKey::None);
+    loto.loto = RotoLotoStep::Fading;
+    CHECK(RotomTap(loto, area.x + area.w / 2, area.y + area.h / 2, answer) == RotomKey::None);
+
+    RotomView badge;
+    badge.mode = RotomMode::Ready;   // the badge's click is the host's "rotom talk"
+    CHECK(RotomTap(badge, RotomBadge.x + 4, RotomBadge.y + 4, answer) == RotomKey::None);
+    RotomView none;
+    CHECK(RotomTap(none, 200, 120, answer) == RotomKey::None);
+}
+
 static void TestDescribe(void)
 {
     RotomView v = Choice();
@@ -400,6 +449,7 @@ int main(int argc, char **argv)
     TestRealLines(argc > 2 ? argv[2] : "../analysis/private/romfs-base/a/0/3/2");
     TestWrap();
     TestKeys();
+    TestTap();
     TestDescribe();
     TestLayout();
     TestDraw(argc > 1 ? argv[1] : nullptr);

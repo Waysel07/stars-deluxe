@@ -1532,6 +1532,7 @@ namespace CTRPluginFramework
                 OneScreen::UI::Record::SetTouchBlock(OneScreen::GetPanelMode() == OneScreen::PanelMode::Off
                                                      && !OneScreen::BattleScreenTakesTaps()
                                                      && !OneScreen::FieldChoiceTakesTaps()
+                                                     && !OneScreen::RotomPromptTakesTaps()
                                                      && !OneScreen::DialogueTakesTaps()
                                                      && !OneScreen::XMenuTakesTaps()
                                                      && !OneScreen::PartyScreenTakesTaps()
