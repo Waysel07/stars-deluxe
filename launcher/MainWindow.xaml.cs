@@ -706,7 +706,9 @@ namespace StarsLauncher
                 {
                     var name = asset.GetProperty("name").GetString() ?? "";
                     var url = asset.GetProperty("browser_download_url").GetString();
-                    if (name.EndsWith("-windows.zip", StringComparison.OrdinalIgnoreCase)) { zip = url; zipName = name; }
+                    // The game is StarsDeluxe-<version>-windows.zip; the launcher's own zip is not a game build.
+                    if (name.StartsWith("StarsDeluxe-", StringComparison.OrdinalIgnoreCase)
+                        && name.EndsWith("-windows.zip", StringComparison.OrdinalIgnoreCase)) { zip = url; zipName = name; }
                     else if (name.Equals("SHA256SUMS-windows.txt", StringComparison.OrdinalIgnoreCase)) sums = url;
                     else if (name.Equals("SHA256SUMS", StringComparison.OrdinalIgnoreCase)) allSums = url;
                 }
@@ -775,7 +777,8 @@ namespace StarsLauncher
                 if (best == null)
                 {
                     StatusText.Text = installed == null
-                        ? "No build found" + (note != null ? $" ({note})." : ".")
+                        ? (note != null ? $"Can't download the game yet ({note}). It tries again at the next start."
+                                        : "No Windows build is on the releases page yet. It downloads by itself once there is one.")
                         : $"Can't check for updates ({note ?? "nothing found"}).";
                     return;
                 }

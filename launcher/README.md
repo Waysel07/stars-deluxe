@@ -3,8 +3,8 @@
 A small launcher for the Windows build. It installs and updates the game, sets up the game
 files, and starts straight into the game.
 
-- **Install and update:** downloads the newest `StarsDeluxe-*-windows.zip` from this repo's GitHub
-  releases into a `game` folder next to the launcher. It updates on start, which can be turned
+- **Install and update:** downloads the newest `StarsDeluxe-<version>-windows.zip` from this repo's GitHub
+  releases (the Windows workflow attaches it to every release tag) into a `game` folder next to the launcher. It updates on start, which can be turned
   off.
   - **Verified downloads:** it only accepts asset URLs under
     `https://github.com/bigslayerrr/stars-deluxe/releases/download/`. The zip has to match its
@@ -54,14 +54,17 @@ patch don't show the switch, and their aspect is left alone.
 
 ## Build
 
-You need the .NET 8 SDK. The output is one exe, which needs the .NET 8 Desktop Runtime.
+You need the .NET 8 SDK. `powershell -File tools\package-launcher.ps1` (from the repo root) makes
+`dist\StarsDeluxeLauncher.zip`: a `Stars Deluxe` folder with one self-contained
+`Stars Deluxe Launcher.exe` (about 60 MB, needs no .NET on the player's PC). The Windows workflow
+runs the same script and attaches the zip to every release, next to the game zip. The name must
+not end in `-windows.zip`: the launcher only installs `StarsDeluxe-<version>-windows.zip`.
+
+For a quick local build that needs the .NET 8 Desktop Runtime:
 
 ```
 dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none -o out
 ```
-
-Ship `out\Stars Deluxe Launcher.exe` on its own; it creates `game\` next to itself. For an exe
-that needs no runtime, use `--self-contained true` instead (it is much larger).
 
 The icon is the official Stars Deluxe art (`Assets\icon.png`, the Android app icon). After
 changing it, run `powershell -File make-icon.ps1` to rebuild `Assets\app.ico` and the title-bar
