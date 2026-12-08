@@ -410,3 +410,122 @@ index 6495f2a..0875bc0 100644
  #define LEGACY_CITRA_DATA_DIR "Citra"
  #define LEGACY_LIME3DS_DATA_DIR "Lime3DS"
  #elif defined(__APPLE__)
+diff --git a/src/input_common/sdl/sdl_impl.cpp b/src/input_common/sdl/sdl_impl.cpp
+index 4388fbe..72bfe0d 100644
+--- a/src/input_common/sdl/sdl_impl.cpp
++++ b/src/input_common/sdl/sdl_impl.cpp
+@@ -782,10 +782,48 @@ SDLState::SDLState() {
+     RegisterFactory<TouchDevice>("sdl", std::make_shared<SDLTouchFactory>(*this));
+     // If the frontend is going to manage the event loop, then we dont start one here
+     start_thread = !SDL_WasInit(SDL_INIT_GAMECONTROLLER);
+-    if (start_thread && SDL_Init(SDL_INIT_GAMECONTROLLER) < 0) {
+-        LOG_CRITICAL(Input, "SDL_Init(SDL_INIT_GAMECONTROLLER) failed with: {}", SDL_GetError());
++    if (!start_thread) {
++        StartControllers();
+         return;
+     }
++
++    // Stars Deluxe (Windows): SDL_Init and opening the controllers read reports from each
++    // controller, and SDL waits for those without a time limit. A DualSense that never answered
++    // kept Stars Deluxe from ever showing its window (only a background process, empty log).
++    // So the poll thread starts SDL and the controllers itself, and we wait for it only briefly:
++    // if a controller hangs, the game still opens, and controllers that connect later still work.
++    initialized = true;
++    poll_thread = std::thread([this, alive = alive] {
++        using namespace std::chrono_literals;
++        if (SDL_Init(SDL_INIT_GAMECONTROLLER) < 0) {
++            LOG_CRITICAL(Input, "SDL_Init(SDL_INIT_GAMECONTROLLER) failed with: {}",
++                         SDL_GetError());
++            start_failed = true;
++            return;
++        }
++        if (!*alive) {
++            return; // shut down while SDL was stuck: leave it alone, the app is exiting
++        }
++        StartControllers();
++        if (!*alive) {
++            return;
++        }
++        controllers_started = true;
++        while (initialized) {
++            SDL_PumpEvents();
++            std::this_thread::sleep_for(10ms);
++        }
++    });
++    for (int i = 0; i < 300 && !controllers_started && !start_failed; ++i) {
++        std::this_thread::sleep_for(std::chrono::milliseconds(10));
++    }
++    if (!controllers_started) {
++        LOG_WARNING(Input, "Controllers are taking long to start (a controller isn't answering);"
++                           " opening without waiting for them");
++    }
++}
++
++void SDLState::StartControllers() {
+     if (SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1") == SDL_FALSE) {
+         LOG_ERROR(Input, "Failed to set Hint for background events: {}", SDL_GetError());
+     }
+@@ -813,15 +851,6 @@ SDLState::SDLState() {
+     SDL_AddEventWatch(&SDLEventWatcher, this);
+ 
+     initialized = true;
+-    if (start_thread) {
+-        poll_thread = std::thread([this] {
+-            using namespace std::chrono_literals;
+-            while (initialized) {
+-                SDL_PumpEvents();
+-                std::this_thread::sleep_for(10ms);
+-            }
+-        });
+-    }
+     // Because the events for joystick connection happens before we have our event watcher
+     // added, we can just open all the joysticks right here
+     for (int i = 0; i < SDL_NumJoysticks(); ++i) {
+@@ -835,12 +864,21 @@ SDLState::~SDLState() {
+     UnregisterFactory<AnalogDevice>("sdl");
+     UnregisterFactory<MotionDevice>("sdl");
+     UnregisterFactory<TouchDevice>("sdl");
+-    CloseJoysticks();
+-    SDL_DelEventWatch(&SDLEventWatcher, this);
+ 
+     initialized = false;
++    *alive = false;
+     if (start_thread) {
++        if (!controllers_started && !start_failed) {
++            // SDL is still stuck on a controller: any SDL call would wait for it too.
++            LOG_WARNING(Input, "Controllers never finished starting; leaving SDL as it is");
++            poll_thread.detach();
++            return;
++        }
+         poll_thread.join();
++    }
++    CloseJoysticks();
++    SDL_DelEventWatch(&SDLEventWatcher, this);
++    if (start_thread && !start_failed) {
+         SDL_QuitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER);
+     }
+ }
+diff --git a/src/input_common/sdl/sdl_impl.h b/src/input_common/sdl/sdl_impl.h
+index 087e7af..d424c8d 100644
+--- a/src/input_common/sdl/sdl_impl.h
++++ b/src/input_common/sdl/sdl_impl.h
+@@ -69,9 +69,19 @@ private:
+     std::shared_ptr<SDLAnalogFactory> analog_factory;
+     std::shared_ptr<SDLMotionFactory> motion_factory;
+ 
++    /// Sets the hints, adds the event watcher and opens the controllers already plugged in.
++    void StartControllers();
++
+     bool start_thread = false;
+     std::atomic<bool> initialized = false;
+ 
++    // Stars Deluxe (Windows): SDL starts the controllers on poll_thread, so a controller that
++    // never answers (seen with a DualSense) can't keep the window from opening. `alive` is shared
++    // with that thread so it can tell, once SDL lets go, that this object is gone.
++    std::shared_ptr<std::atomic<bool>> alive = std::make_shared<std::atomic<bool>>(true);
++    std::atomic<bool> controllers_started = false;
++    std::atomic<bool> start_failed = false;
++
+     std::thread poll_thread;
+     // maximum events allowed in the queue - if more than this are there, something is wrong
+ };

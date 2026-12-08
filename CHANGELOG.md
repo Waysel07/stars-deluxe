@@ -6,6 +6,14 @@ All notable changes to Stars Deluxe, one section per release
 
 ## [Unreleased]
 
+### Fixed
+- Windows: with a PS5 controller (DualSense) plugged in, Stars Deluxe sometimes never opened its
+  window: it only showed up as a background process in Task Manager, with an empty log. The
+  controller library waits without a time limit for each controller to answer while starting,
+  and that controller never did. Controllers now start next to the game instead of before it: if
+  one doesn't answer, the window still opens after 3 seconds, keyboard and mouse work, and the
+  log says "Controllers are taking long to start". (HXW / Waysel07)
+
 ## [0.1.0-beta.10]
 
 The first public beta since 0.1.0-beta.2, and the first with Windows. Since beta.2, testers
